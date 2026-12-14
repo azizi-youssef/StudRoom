@@ -1,5 +1,4 @@
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+import { buildApiUrl } from '@/lib/api-config';
 
 const DEFAULT_TIMEOUT_MS = 10000;
 
@@ -11,7 +10,7 @@ const DEFAULT_TIMEOUT_MS = 10000;
 export const USER_STORAGE_KEY = 'studroom_user';
 
 function buildUrl(endpoint: string, params?: Record<string, string | number | undefined>): string {
-  const url = new URL(`${API_BASE_URL}${endpoint}`);
+  const url = buildApiUrl(endpoint);
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
       if (value !== undefined && value !== '' && value !== 0) {

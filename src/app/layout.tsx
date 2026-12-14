@@ -10,6 +10,7 @@ import { AuthModal } from '@/components/forms/auth-modal';
 import { ThemeProvider } from '@/context/theme-context';
 import { ToastProvider } from '@/components/ui/toast';
 import { WidgetProvider } from '@/context/widget-context';
+import { FavoritesProvider } from '@/context/favorites-context';
 import Script from 'next/script';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -75,10 +76,12 @@ export default function RootLayout({
           <WidgetProvider>
             <ToastProvider>
               <AuthProvider>
-                <Header />
-                <main className="flex-grow">{children}</main>
-                <Footer />
-                <AuthModal />
+                <FavoritesProvider>
+                  <Header />
+                  <main className="flex-grow">{children}</main>
+                  <Footer />
+                  <AuthModal />
+                </FavoritesProvider>
               </AuthProvider>
             </ToastProvider>
           </WidgetProvider>

@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Menu, X, Home, Building2, HelpCircle, Info, Key, ArrowRight, User, LogOut, LogIn, Calendar, LayoutDashboard, Phone } from 'lucide-react';
+import { Menu, X, Home, Building2, HelpCircle, Info, Key, ArrowRight, User, LogOut, LogIn, Calendar, LayoutDashboard, Phone, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -76,6 +76,7 @@ export function Header() {
   const allNavItems = [
     { label: 'Accueil', href: '/', icon: Home },
     { label: 'Logements', href: '/logements', icon: Building2 },
+    { label: 'Favoris', href: '/favoris', icon: Heart },
     { label: 'Réservations', href: '/reservations', icon: Calendar },
     ...(isAuthenticated && user?.role === 'admin'
       ? [{ label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard }]
@@ -139,6 +140,14 @@ export function Header() {
 
         {/* Desktop CTA, Theme & Auth */}
         <div className="hidden lg:flex items-center gap-2.5">
+          <Link
+            href="/favoris"
+            aria-label="Mes favoris"
+            title="Mes favoris"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200/90 bg-white/90 text-slate-600 transition-colors hover:text-rose-500 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-300"
+          >
+            <Heart className="h-4 w-4" aria-hidden="true" />
+          </Link>
           {/* Theme Switcher */}
           <ThemeToggle />
 

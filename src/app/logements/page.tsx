@@ -35,7 +35,9 @@ const PropertyMap = dynamic(() => import('@/components/properties/property-map')
   ),
 });
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+import { getApiBaseUrl } from '@/lib/api-config';
+
+const API_URL = getApiBaseUrl();
 
 function LogementsContent() {
   const searchParams = useSearchParams();
@@ -44,6 +46,7 @@ function LogementsContent() {
   const [cities, setCities] = useState<DbCity[]>(CITIES_DATA);
   const [properties, setProperties] = useState<PropertyDetail[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [pagination, setPagination] = useState({ total: 0, page: 1, totalPages: 1 });
   const [viewMode, setViewMode] = useState<'grid' | 'split' | 'map'>('grid');
   const [hoveredPropertyId, setHoveredPropertyId] = useState<string | null>(null);
@@ -88,6 +91,7 @@ function LogementsContent() {
   // Chargement des logements filtrés
   const fetchProperties = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const res = await clientPropertyService.searchProperties(filters);
       if (res.success && res.data) {
@@ -102,6 +106,7 @@ function LogementsContent() {
       }
     } catch (err) {
       console.error('Error loading properties:', err);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -110,6 +115,24 @@ function LogementsContent() {
   useEffect(() => {
     fetchProperties();
   }, [fetchProperties]);
+
+  // Recherche partageable : l'état des filtres principaux vit dans l'URL (sans recharger la page)
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (filters.searchQuery) params.set('q', filters.searchQuery);
+    if (filters.citySlug !== 'all') params.set('city', filters.citySlug);
+    if (filters.universityId !== 'all') params.set('university', filters.universityId);
+    if (filters.maxPrice > 0) params.set('maxPrice', String(filters.maxPrice));
+    if (filters.propertyType !== 'all') params.set('type', filters.propertyType);
+    if (filters.roomType !== 'all') params.set('roomType', filters.roomType);
+    const qs = params.toString();
+    window.history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname);
+  }, [filters.searchQuery, filters.citySlug, filters.universityId, filters.maxPrice, filters.propertyType, filters.roomType]);
+
+  // Changer de page ramène en haut de la liste
+  useEffect(() => {
+    if (filters.page && filters.page > 1) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [filters.page]);
 
   const selectedUni = universities.find((u) => u.id === filters.universityId);
 
@@ -122,7 +145,7 @@ function LogementsContent() {
           onChange={setFilters}
           universities={universities}
           cities={cities}
-          totalResults={properties.length}
+          totalResults={pagination.total || properties.length}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
         />
@@ -137,25 +160,23 @@ function LogementsContent() {
           </span>
           <button
             type="button"
-            onClick={() => setFilters((prev) => ({ ...prev, universityId: 'all' }))}
+            onClick={() => setFilters((prev) => ({ ...prev, universityId: 'all', page: 1 }))}
+            aria-pressed={filters.universityId === 'all'}
             className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
               filters.universityId === 'all'
                 ? 'bg-primary-700 text-white shadow-xs font-extrabold ring-2 ring-primary-500/20'
                 : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/90 dark:border-slate-800'
             }`}
           >
-            Tous les campus ({properties.length})
+            Tous les campus
           </button>
           {universities.map((uni) => {
-            const count = properties.filter((p) =>
-              p.proximities.some((prox) => prox.university_id === uni.id)
-            ).length;
-
             return (
               <button
                 key={uni.id}
                 type="button"
-                onClick={() => setFilters((prev) => ({ ...prev, universityId: uni.id }))}
+                onClick={() => setFilters((prev) => ({ ...prev, universityId: uni.id, page: 1 }))}
+                aria-pressed={filters.universityId === uni.id}
                 className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
                   filters.universityId === uni.id
                     ? 'bg-primary-700 text-white shadow-xs font-extrabold ring-2 ring-primary-500/20'
@@ -163,15 +184,6 @@ function LogementsContent() {
                 }`}
               >
                 <span>{uni.short_name}</span>
-                {count > 0 && (
-                  <span
-                    className={`text-xs px-1.5 py-0.2 rounded-full font-black ${
-                      filters.universityId === uni.id ? 'bg-primary-900/60 text-primary-200' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
-                    }`}
-                  >
-                    {count}
-                  </span>
-                )}
               </button>
             );
           })}
@@ -366,6 +378,12 @@ function LogementsContent() {
               {[1, 2, 3, 4, 5, 6].map((i) => (
                 <PropertyCardSkeleton key={i} />
               ))}
+            </div>
+          ) : loadError ? (
+            <div role="alert" className="my-6 flex flex-col items-center gap-3 rounded-3xl border border-rose-200 bg-rose-50 p-10 text-center dark:border-rose-900 dark:bg-rose-950/30">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">Les logements n'ont pas pu être chargés</h3>
+              <p className="max-w-md text-sm text-slate-600 dark:text-slate-400">Vérifiez votre connexion, puis réessayez. Vos filtres sont conservés.</p>
+              <Button variant="outline" onClick={fetchProperties}>Réessayer</Button>
             </div>
           ) : properties.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

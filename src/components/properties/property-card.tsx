@@ -22,6 +22,7 @@ import { PropertyDetail } from '@/shared/types';
 import { formatCurrencyDH, getPropertyTypeLabel, sanitizeImageUrl } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { FavoriteButton } from '@/components/properties/favorite-button';
 
 interface PropertyCardProps {
   property: PropertyDetail;
@@ -44,6 +45,16 @@ export function PropertyCard({
   const closestProximity = matchedProximity || property.proximities[0];
   const availableRoomsCount = property.available_rooms ?? property.rooms.filter((r) => r.status === 'AVAILABLE').length;
   const imageSrc = sanitizeImageUrl(property.primary_image || property.images?.[0]?.image_url);
+
+  // Équipements affichés = ceux du logement (max 3), jamais une liste codée en dur
+  const AMENITY_CHIPS: { id: string; label: string; Icon: typeof Wifi }[] = [
+    { id: 'amenity-bed', label: 'Meublé', Icon: Home },
+    { id: 'amenity-wifi', label: 'Wi-Fi', Icon: Wifi },
+    { id: 'amenity-desk', label: 'Bureau', Icon: Laptop },
+  ];
+  const ownedAmenityIds = new Set(property.amenities?.map((a) => a.id));
+  const keyAmenities = AMENITY_CHIPS.filter((c) => ownedAmenityIds.has(c.id));
+  const hasWifi = ownedAmenityIds.has('amenity-wifi');
 
   // Détermination du statut de disponibilité
   const isAvailableNow = property.availability_type === 'AVAILABLE_NOW' || (availableRoomsCount > 0 && property.availability_type !== 'AVAILABLE_OCTOBER');
@@ -112,6 +123,8 @@ export function PropertyCard({
             </Badge>
           )}
         </div>
+
+        <FavoriteButton slug={property.slug} title={property.title} className="absolute right-3 top-14 z-20" />
 
         {/* 🟠 Priorité 3 — Badge Vérification StudRoom sur la photo */}
         {property.is_verified && (
@@ -191,41 +204,38 @@ export function PropertyCard({
           )}
         </div>
 
-        {/* 🔴 Priorité 2 — Équipements clés */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100/90 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300">
-            <Home className="w-3 h-3 text-primary-600 dark:text-primary-400" />
-            Meublé
-          </span>
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100/90 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300">
-            <Wifi className="w-3 h-3 text-primary-600 dark:text-primary-400" />
-            Fibre
-          </span>
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100/90 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300">
-            <Laptop className="w-3 h-3 text-primary-600 dark:text-primary-400" />
-            Bureau
-          </span>
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100/90 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300">
-            <Bed className="w-3 h-3 text-primary-600 dark:text-primary-400" />
+        {/* Équipements clés : uniquement ceux réellement renseignés pour ce logement */}
+        <ul className="flex flex-wrap items-center gap-1.5" aria-label="Équipements principaux">
+          {keyAmenities.map((a) => (
+            <li
+              key={a.id}
+              className="inline-flex items-center gap-1 rounded-xl bg-slate-100/90 px-2.5 py-1 text-xs font-bold text-slate-700 dark:bg-slate-800/80 dark:text-slate-300"
+            >
+              <a.Icon className="h-3 w-3 text-primary-600 dark:text-primary-400" aria-hidden="true" />
+              {a.label}
+            </li>
+          ))}
+          <li className="inline-flex items-center gap-1 rounded-xl bg-slate-100/90 px-2.5 py-1 text-xs font-bold text-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
+            <Bed className="h-3 w-3 text-primary-600 dark:text-primary-400" aria-hidden="true" />
             {property.total_rooms} {property.total_rooms > 1 ? 'chambres' : 'studio'}
-          </span>
-        </div>
+          </li>
+        </ul>
 
         {/* 🔴 Priorité 2 — Prix & CTA Footer */}
-        <div className="pt-3.5 border-t border-slate-100 dark:border-slate-800/80 mt-auto flex items-center justify-between gap-3">
+        <div className="pt-3.5 border-t border-slate-100 dark:border-slate-800/80 mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5">
           <div>
             <div className="flex items-baseline gap-1">
               <span className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Dès
               </span>
-              <span className="text-xl font-black text-primary-600 dark:text-primary-400 tracking-tight">
+              <span className="whitespace-nowrap text-xl font-black text-primary-600 dark:text-primary-400 tracking-tight">
                 {formatCurrencyDH(property.min_price_dh)}
               </span>
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">/ mois</span>
             </div>
-            <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold block">
-              Sans frais d’agence · Wi-Fi inclus
-            </span>
+            {hasWifi && (
+              <span className="text-xs text-emerald-700 dark:text-emerald-400 font-bold block">Wi-Fi inclus</span>
+            )}
           </div>
 
           <Link href={`/logements/${property.slug}`}>

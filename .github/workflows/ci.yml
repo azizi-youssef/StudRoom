@@ -31,14 +31,14 @@ jobs:
       - name: Run tests
         run: npm test -- --ci --coverage --passWithNoTests
         env:
-          NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+          BACKEND_URL: https://api.ci-placeholder.invalid
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
 
       - name: Build frontend
         run: npm run build:frontend
         env:
-          NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+          BACKEND_URL: https://api.ci-placeholder.invalid
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
 
@@ -66,6 +66,10 @@ jobs:
         run: npx tsc --noEmit
         working-directory: backend
 
+      - name: Backend tests (Jest + Supertest, sans accès base de données)
+        run: npm test
+        working-directory: backend
+
       - name: Build backend
         run: npm run build
         working-directory: backend
@@ -76,4 +80,21 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           JWT_SECRET: ci-placeholder-secret
           COOKIE_SECRET: ci-placeholder-cookie-secret
-          FRONTEND_URL: http://localhost:3000
+          FRONTEND_URL: https://ci-placeholder.invalid
+          TRUST_PROXY: '1'
+
+  # ── Audit des dépendances (informatif tant que Next 16 / Zod 4 ne sont pas migrés) ──
+  audit:
+    name: Dependency audit (production deps)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Audit frontend
+        run: npm audit --omit=dev --audit-level=high
+      - name: Audit backend
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: backend

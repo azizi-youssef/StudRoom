@@ -1,0 +1,10 @@
+// Environnement de test isolé : aucun accès à Supabase, jeux de données en mémoire (NODE_ENV=test).
+process.env.NODE_ENV = 'test';
+process.env.FRONTEND_URL = 'https://studroom.test';
+process.env.CORS_EXTRA_ORIGINS = 'https://preview.studroom.test';
+process.env.JWT_SECRET = 'test-jwt-secret';
+process.env.COOKIE_SECRET = 'test-cookie-secret';
+process.env.TRUST_PROXY = '1';
+process.env.SUPABASE_URL = '';
+process.env.SUPABASE_SERVICE_ROLE_KEY = '';
+process.env.SUPABASE_ANON_KEY = '';

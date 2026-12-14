@@ -33,10 +33,37 @@ if (!process.env.NODE_ENV) {
   console.warn("[ENV] NODE_ENV n'est pas défini : mode 'development' appliqué. Définissez NODE_ENV=production en déploiement.");
 }
 
+function parseTrustProxy(raw: string | undefined, isProduction: boolean): boolean | number | string {
+  const value = raw?.trim();
+  if (!value) {
+    if (isProduction) {
+      console.warn('[ENV] TRUST_PROXY non défini en production : 1 proxy de confiance par défaut. Vérifiez la topologie réelle (docs/DEPLOYMENT.md).');
+      return 1;
+    }
+    return false;
+  }
+  if (value === 'true') {
+    throw new Error('[ENV] TRUST_PROXY=true fait confiance à tout X-Forwarded-For (IP falsifiable). Indiquez un nombre de proxys ou des sous-réseaux.');
+  }
+  if (/^\d+$/.test(value)) return parseInt(value, 10);
+  if (value === 'false') return false;
+  return value;
+}
+
 export const env = {
   PORT: parseInt(getEnv('PORT', '4000'), 10),
   NODE_ENV: getEnv('NODE_ENV', 'development'),
-  FRONTEND_URL: getEnv('FRONTEND_URL', 'http://localhost:3000'),
+  // Production : FRONTEND_URL obligatoire (pas de repli silencieux sur localhost pour la liste CORS / CSRF)
+  FRONTEND_URL: process.env.NODE_ENV === 'production'
+    ? getEnvRequired('FRONTEND_URL')
+    : getEnv('FRONTEND_URL', 'http://localhost:3000'),
+
+  /**
+   * Nombre de proxys de confiance devant l'API (ou liste de sous-réseaux, ex: "loopback,10.0.0.0/8").
+   * Valeur trop faible : tous les visiteurs partagent l'IP du proxy. Trop élevée : X-Forwarded-For est falsifiable.
+   * À vérifier sur l'infrastructure réelle (voir docs/DEPLOYMENT.md).
+   */
+  TRUST_PROXY: parseTrustProxy(process.env.TRUST_PROXY, process.env.NODE_ENV === 'production'),
 
   // JWT — no fallback in production, must be explicitly set
   JWT_SECRET: usesDevSecrets

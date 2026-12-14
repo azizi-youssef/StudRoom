@@ -9,7 +9,9 @@ import { PropertyDetail } from '@/shared/types';
 import { DbUniversity } from '@/shared/types/database';
 import { PROPERTIES_DATA } from '@/data/properties';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+import { getApiBaseUrl } from '@/lib/api-config';
+
+const API_URL = getApiBaseUrl();
 
 async function getFeaturedProperties(): Promise<PropertyDetail[]> {
   try {
