@@ -10,11 +10,12 @@ const COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 export const AUTH_COOKIE_NAME = 'studroom_token';
 
 /** Options communes pour les cookies d'authentification */
-function cookieOptions(req: Request) {
+function cookieOptions(_req: Request) {
+  const sameSite = env.COOKIE_SAMESITE;
   return {
     httpOnly: true,                          // Inaccessible depuis JavaScript côté client
-    secure: env.isProd(),                    // HTTPS uniquement en production
-    sameSite: 'lax' as const,               // Protection CSRF ; 'lax' permet les liens externes
+    secure: env.isProd() || sameSite === 'none', // HTTPS obligatoire en production et avec SameSite=None
+    sameSite,                                // 'lax' (rewrite same-origin) ou 'none' (API cross-domain)
     signed: true,                            // Signature HMAC via COOKIE_SECRET
     maxAge: COOKIE_MAX_AGE_MS,
     path: '/',

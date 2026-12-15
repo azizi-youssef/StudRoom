@@ -103,3 +103,25 @@ Next 14 : plusieurs avis visent des fonctions que le projet n'utilise pas (Serve
 2. **Ensuite (P1) :** tests d'auth et de réservations backend, test d'exposition des données personnelles, logs structurés, Sentry, badge démo.
 3. **Puis :** Next 16 et Zod 4 en branches séparées; Playwright; CI staging.
 4. **Plus tard (P2/P3) :** Supabase Storage, `packages/shared`, découpage des gros fichiers, messagerie et notifications.
+
+## H. Addendum — configuration infrastructure et variables (2026-12-14)
+
+Des modifications parallèles non commitées (durcissement de `env.ts`, `COOKIE_SAMESITE`, arrêt propre, HSTS, retrait de la dépendance `studroom: file:..`) étaient déjà présentes dans l'arbre de travail : elles ont été conservées et complétées.
+
+| Élément | Fichier(s) | Statut |
+|---|---|---|
+| Lockfile backend nettoyé (bloc `..` extraneous) | `backend/package-lock.json` | Fait, `npm ci --dry-run` OK |
+| Projet Supabase codé en dur (URL + clé) dans le client navigateur | `src/lib/supabase/client.ts` | Supprimé; variables exigées au build |
+| Build refusé sans variables Supabase publiques ou avec clé `service_role` en `NEXT_PUBLIC_*` | `next.config.mjs` | Fait, 3 cas testés |
+| URL publique canonique (SEO) configurable | `src/lib/site-config.ts`, `layout.tsx`, `robots.ts`, `sitemap.ts`, `logements/[slug]/page.tsx` | Fait (`NEXT_PUBLIC_SITE_URL`) |
+| Readiness avec test base de données (sans fuite de détails) | `backend/src/routes/index.ts` | Fait; test unitaire + 503 constaté avec une base injoignable |
+| Image Docker non-root + HEALTHCHECK | `backend/Dockerfile`, `.dockerignore` | Écrit; **image non construite** (démon Docker arrêté) — étapes rejouées localement |
+| Blueprint Render (optionnel) | `render.yaml` | Écrit, non déployé |
+| CI : placeholders Supabase pour les forks | `.github/workflows/ci.yml` | Écrit, non exécuté sur GitHub |
+| Guide de déploiement complet (variables, ordre, recette) | `docs/DEPLOYMENT.md` | Fait |
+
+Vérifié sur le build backend compilé en `NODE_ENV=production` : refus sans secrets, refus si `COOKIE_SECRET == JWT_SECRET`, refus si `COOKIE_SAMESITE` invalide,
+démarrage OK, `/health` 200, `/health/ready` 503 (base volontairement injoignable), origine étrangère refusée en 403, préflight CORS accepté pour le site.
+
+Reste à faire côté propriétaire (accès externes) : déployer le backend, saisir les variables, appliquer les migrations sur un staging puis la production,
+configurer Supabase Auth / Google, mesurer `TRUST_PROXY`, activer sauvegardes et supervision.

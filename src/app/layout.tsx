@@ -12,6 +12,7 @@ import { ToastProvider } from '@/components/ui/toast';
 import { WidgetProvider } from '@/context/widget-context';
 import { FavoritesProvider } from '@/context/favorites-context';
 import Script from 'next/script';
+import { SITE_URL } from '@/lib/site-config';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -21,7 +22,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://studroom.ma'),
+  metadataBase: new URL(SITE_URL),
   title: 'StudRoom — Ton logement étudiant à Selouane / Nador',
   description: 'StudRoom est la marque de logement étudiant au Maroc. Des studios et appartements meublés, ultra-connectés, proches de FSAN, FSJPN, FEGN, FLLAN, EST et ISTA Selouane.',
   keywords: [
@@ -44,7 +45,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'StudRoom — Student living, made simple.',
     description: 'Logements étudiants meublés et ultra-connectés à Selouane / Nador.',
-    url: 'https://studroom.ma',
+    url: SITE_URL,
     siteName: 'StudRoom',
     images: [
       {

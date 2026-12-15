@@ -1,8 +1,9 @@
 import { MetadataRoute } from 'next';
 import { PROPERTIES_DATA } from '@/data/properties';
+import { SITE_URL } from '@/lib/site-config';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://studroom.ma';
+  const baseUrl = SITE_URL;
 
   const propertyUrls = PROPERTIES_DATA.map((p) => ({
     url: `${baseUrl}/logements/${p.slug}`,

@@ -40,6 +40,7 @@ import {
 } from 'lucide-react';
 
 import { getApiBaseUrl } from '@/lib/api-config';
+import { SITE_URL } from '@/lib/site-config';
 
 const API_URL = getApiBaseUrl();
 
@@ -115,7 +116,7 @@ export default async function PropertyDetailPage({ params }: PropertyDetailPageP
             '@type': 'RealEstateListing',
             name: property.title,
             description: property.description,
-            url: `https://studroom.ma/logements/${property.slug}`,
+            url: `${SITE_URL}/logements/${property.slug}`,
             image: sanitizeImageUrl(property.images?.[0]?.image_url ?? property.primary_image),
             address: {
               '@type': 'PostalAddress',

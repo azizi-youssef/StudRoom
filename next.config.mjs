@@ -35,6 +35,13 @@ function validateApiConfig() {
       errors.push('BACKEND_URL doit utiliser HTTPS en production.');
     }
   }
+  for (const key of ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY']) {
+    if (!(process.env[key] || '').trim()) errors.push(`${key} est obligatoire (connexion Google via Supabase).`);
+  }
+  if (/service_role/i.test(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '') ||
+      process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SERVICE_ROLE_KEY) {
+    errors.push('Une clé service_role ne doit JAMAIS être exposée au navigateur (variable NEXT_PUBLIC_*).');
+  }
   if (errors.length > 0) {
     throw new Error(`[StudRoom] Configuration d'API invalide pour la production :\n - ${errors.join('\n - ')}`);
   }
@@ -54,9 +61,7 @@ const connectSrc = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    allowedDevOrigins: ['http://127.0.0.1:63636'],
-  },
+  poweredByHeader: false,
   images: {
     remotePatterns: [
       {
@@ -96,6 +101,14 @@ const nextConfig = {
             key: 'X-XSS-Protection',
             value: '1; mode=block',
           },
+          ...(isProduction
+            ? [
+                {
+                  key: 'Strict-Transport-Security',
+                  value: 'max-age=31536000; includeSubDomains',
+                },
+              ]
+            : []),
           {
             key: 'Content-Security-Policy',
             value: [

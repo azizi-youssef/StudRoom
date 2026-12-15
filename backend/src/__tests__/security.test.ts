@@ -17,6 +17,15 @@ describe('Health check', () => {
   });
 });
 
+describe('Readiness', () => {
+  it('répond sans fuite de détails (base non requise hors production)', async () => {
+    const res = await request(app).get('/api/v1/health/ready');
+    expect(res.status).toBe(200);
+    expect(res.body.data.checks.database).toBe('skipped');
+    expect(JSON.stringify(res.body)).not.toMatch(/supabase|key|secret/i);
+  });
+});
+
 describe('Garde CSRF (vérification d\'origine)', () => {
   it('refuse une mutation depuis une origine inconnue', async () => {
     const res = await request(app)
